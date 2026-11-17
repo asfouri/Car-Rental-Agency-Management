@@ -1,29 +1,41 @@
-<%@ include file="../layout/header.jsp" %>
-<a href="catalogue.action" style="color: #666; text-decoration: none;">&larr; Retour au catalogue</a>
-<div style="display: flex; gap: 30px; margin-top: 20px;">
-    <div style="flex: 1;">
-        <div style="height: 400px; background: #ddd; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #777;">Photo du véhicule</div>
-    </div>
-    <div style="flex: 1;">
-        <h1 style="margin-top: 0;">${vehicule.marque} ${vehicule.modele}</h1>
-        <span class="status-available" style="font-size: 14px;">${vehicule.statut}</span>
-        <ul style="list-style: none; padding: 0; margin: 20px 0; line-height: 2;">
-            <li><strong>Catégorie :</strong> SUV</li>
-            <li><strong>Places :</strong> ${vehicule.places}</li>
-            <li><strong>Carburant :</strong> ${vehicule.carburant}</li>
-            <li><strong>Boîte :</strong> ${vehicule.boite}</li>
-        </ul>
-        <h2 style="color: #1a1a1a;">${vehicule.tarifJour} MAD <span style="font-size: 14px; color: #666; font-weight: normal;">/ jour</span></h2>
-        <div class="card" style="margin-top: 20px;">
-            <h3>Réserver ce véhicule</h3>
-            <form action="#" method="post">
-                <div style="display: flex; gap: 10px; margin-bottom: 15px;">
-                    <div style="flex: 1;"><label>Date de départ</label><input type="date" style="width: 100%; padding: 8px;"></div>
-                    <div style="flex: 1;"><label>Date de retour</label><input type="date" style="width: 100%; padding: 8px;"></div>
-                </div>
-                <button type="button" class="btn" style="width: 100%;">Confirmer la réservation</button>
-            </form>
-        </div>
-    </div>
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
+<%@ taglib prefix="auto" tagdir="/WEB-INF/tags" %>
+<c:set var="pageTitle" value="Réserver"/>
+<%@ include file="/WEB-INF/views/layout/header.jsp" %>
+
+<a href="${base}/catalogue" class="back">← Retour au catalogue</a>
+<div class="split">
+    <section class="card">
+        <auto:vehiclePhoto vehicle="${vehicle}"/>
+        <div class="title-row section-heading"><h1><c:out value="${vehicle.name}"/></h1><span class="badge ${vehicle.status}"><c:out value="${labels[vehicle.status]}"/></span></div>
+        <dl class="details">
+            <div><dt>Catégorie</dt><dd><c:out value="${vehicle.category.name}"/></dd></div>
+            <div><dt>Carburant</dt><dd><c:out value="${labels[vehicle.fuelType]}"/></dd></div>
+            <div><dt>Boîte</dt><dd><c:out value="${labels[vehicle.gearbox]}"/></dd></div>
+            <div><dt>Places</dt><dd><c:out value="${vehicle.seats}"/></dd></div>
+            <div><dt>Kilométrage</dt><dd><c:out value="${vehicle.currentMileage}"/> km</dd></div>
+            <div><dt>Tarif</dt><dd><fmt:formatNumber value="${vehicle.dailyRate}" minFractionDigits="2" maxFractionDigits="2"/> MAD / jour</dd></div>
+        </dl>
+    </section>
+    <section class="card"><h2>Réserver ce véhicule</h2>
+        <c:choose>
+            <c:when test="${vehicle.status == 'MAINTENANCE'}"><p class="message error">Ce véhicule est en maintenance.</p></c:when>
+            <c:when test="${empty account}"><p>Connectez-vous à votre compte client pour réserver.</p><a href="${base}/login" class="primary">Se connecter</a></c:when>
+            <c:when test="${account.customer}">
+                <form class="form-grid" action="${base}/client-book" method="post" data-rate="${vehicle.dailyRate}"><input type="hidden" name="_csrf" value="${csrf}"><input type="hidden" name="id" value="<c:out value="${vehicle.id}"/>">
+                <div class="fields two"><label>Date de départ<input type="date" name="start" value="<c:out value="${param.start}"/>" required></label><label>Date de retour<input type="date" name="end" value="<c:out value="${param.end}"/>" required></label></div>
+                <fieldset><legend>Équipements optionnels</legend>
+                <c:forEach items="${availableEquipment}" var="item"><label class="check choice"><input type="checkbox" name="equipment" value="${item.id}" data-price="${item.dailyPrice}">
+                    <span><c:out value="${item.name}"/></span><strong><fmt:formatNumber value="${item.dailyPrice}" minFractionDigits="2" maxFractionDigits="2"/> MAD / j</strong></label></c:forEach>
+                <c:if test="${empty availableEquipment}"><p class="muted">Aucun équipement proposé actuellement.</p></c:if>
+                </fieldset>
+                <output class="estimate" data-estimate hidden></output>
+                <button class="primary" type="submit">Confirmer la réservation</button></form>
+            </c:when>
+            <c:otherwise><p class="muted">La réservation en ligne est réservée aux comptes clients.</p></c:otherwise>
+        </c:choose>
+    </section>
 </div>
-<%@ include file="../layout/footer.jsp" %>
+<%@ include file="/WEB-INF/views/layout/footer.jsp" %>

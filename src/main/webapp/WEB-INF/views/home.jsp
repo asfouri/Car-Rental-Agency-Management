@@ -1,7 +1,18 @@
-<%@ include file="layout/header.jsp" %>
-<div style="text-align: center; padding: 80px 20px; background: white; border-radius: 12px;">
-    <h1 style="font-size: 48px; margin-bottom: 10px;">Trouvez votre véhicule idéal</h1>
-    <p style="color: #666; font-size: 18px; margin-bottom: 30px;">Location de voitures simple, rapide et sécurisée.</p>
-    <a href="${pageContext.request.contextPath}/catalogue.action" class="btn" style="padding: 12px 30px; font-size: 16px;">Voir le catalogue</a>
-</div>
-<%@ include file="layout/footer.jsp" %>
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
+<c:set var="pageTitle" value="Accueil"/>
+<%@ include file="/WEB-INF/views/layout/header.jsp" %>
+
+<section class="card hero">
+    <h1>Louez la voiture qui vous convient</h1>
+    <p class="muted">Réservez en ligne, récupérez au comptoir, payez à la restitution.</p>
+    <form class="" action="${base}/catalogue" method="get"><div class="fields"><label>Date de départ<input type="date" name="start"></label><label>Date de retour<input type="date" name="end"></label>
+    <label>Catégorie<select name="category" ><option value="">Toutes les catégories</option><c:forEach items="${categories}" var="categoryOption"><option value="${categoryOption.id}" <c:if test="${0 == categoryOption.id}">selected</c:if>><c:out value="${categoryOption.name}"/></option></c:forEach></select></label><button class="primary" type="submit">Rechercher</button></div></form>
+</section>
+<div class="title-row section-heading"><h2>Véhicules à la une</h2><a href="${base}/catalogue">Voir tout le catalogue</a></div>
+<section class="vehicle-grid featured">
+    <c:forEach items="${vehicles}" var="vehicle"><%@ include file="/WEB-INF/views/vehicles/vehicle-card.jspf" %></c:forEach>
+    <c:if test="${empty vehicles}"><p class="muted">Aucun véhicule au catalogue.</p></c:if>
+</section>
+<%@ include file="/WEB-INF/views/layout/footer.jsp" %>

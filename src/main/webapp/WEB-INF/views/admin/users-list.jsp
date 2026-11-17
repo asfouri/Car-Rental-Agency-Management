@@ -1,21 +1,10 @@
-<%@ include file="../layout/header.jsp" %>
-<div class="card">
-    <div style="display: flex; justify-content: space-between; align-items: center;">
-        <h2 style="margin: 0;">Gestion des Utilisateurs</h2>
-        <button class="btn">+ Nouvel utilisateur</button>
-    </div>
-    <table>
-        <thead><tr><th>Nom complet</th><th>Email</th><th>Rôle</th><th>Actions</th></tr></thead>
-        <tbody>
-            <c:forEach items="${utilisateurs}" var="u">
-                <tr>
-                    <td><strong>${u.prenom} ${u.nom}</strong></td>
-                    <td>${u.email}</td>
-                    <td><span style="background: #e2e3e5; padding: 3px 8px; border-radius: 12px; font-size: 12px;">${u.role}</span></td>
-                    <td><button style="color:blue; background:none; border:none; cursor:pointer;">Modifier</button> <button style="color:red; background:none; border:none; cursor:pointer;">Supprimer</button></td>
-                </tr>
-            </c:forEach>
-        </tbody>
-    </table>
-</div>
-<%@ include file="../layout/footer.jsp" %>
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
+<c:set var="pageTitle" value="Utilisateurs"/>
+<%@ include file="/WEB-INF/views/layout/header.jsp" %>
+<div class="title-row section-heading"><h1>Utilisateurs</h1><a href="${base}/admin-user" class="primary">Nouvel utilisateur</a></div><section class="card"><form method="get" class="fields" action="${base}/admin-users"><label>Recherche<input name="search" type="search" value="<c:out value="${param.search}"/>" maxlength="254"></label><label>Rôle<select name="role" ><option value="" >Tous les rôles</option><option value="ADMIN" <c:if test="${param.role == 'ADMIN'}">selected</c:if>>Administrateur</option><option value="AGENT" <c:if test="${param.role == 'AGENT'}">selected</c:if>>Agent</option><option value="CUSTOMER" <c:if test="${param.role == 'CUSTOMER'}">selected</c:if>>Client</option></select></label><button type="submit" class="primary">Rechercher</button></form><div class="table-wrap"><table><thead><tr><th scope="col">Nom</th><th scope="col">Email</th><th scope="col">Rôle</th><th scope="col">État</th><th scope="col">Actions</th></tr></thead><tbody><c:forEach items="${users}" var="user"><tr><td><c:out value="${user.fullName}"/></td><td><c:out value="${user.email}"/></td><td><c:forEach items="${user.roles}" var="role"><span class="badge"><c:out value="${labels[role.code]}"/></span> </c:forEach></td><td><c:choose><c:when test="${user.active}"><span class="badge AVAILABLE">Actif</span></c:when><c:otherwise><span class="badge MAINTENANCE">Désactivé</span></c:otherwise></c:choose></td><td><div class="actions"><a href="${base}/admin-user?id=${user.id}" class="secondary">Modifier</a><c:if test="${account.id != user.id}"><form method="post" class="inline" action="${base}/admin-user-delete" data-confirm="Supprimer cet utilisateur ?"><input type="hidden" name="_csrf" value="${csrf}"><input type="hidden" name="id" value="<c:out value="${user.id}"/>"><button type="submit" class="danger">Supprimer</button></form></c:if></div></td></tr></c:forEach></tbody></table></div><c:if test="${empty users}"><p class="empty">Aucun utilisateur trouvé.</p></c:if><form method="get" class="actions pagination" action="${base}/admin-users"><input type="hidden" name="search" value="<c:out value="${param.search}"/>"><input type="hidden" name="role" value="<c:out value="${param.role}"/>">
+<c:if test="${pageNumber > 1}"><button class="secondary" name="page" value="${pageNumber - 1}">Précédente</button></c:if>
+<span>Page <c:out value="${pageNumber}"/> sur <c:out value="${pages}"/></span>
+<c:if test="${pageNumber < pages}"><button class="secondary" name="page" value="${pageNumber + 1}">Suivante</button></c:if></form></section>
+<%@ include file="/WEB-INF/views/layout/footer.jsp" %>

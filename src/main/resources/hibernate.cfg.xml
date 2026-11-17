@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE hibernate-configuration PUBLIC
+        "-//Hibernate/Hibernate Configuration DTD 3.0//EN"
+        "https://hibernate.org/dtd/hibernate-configuration-3.0.dtd">
+<hibernate-configuration>
+    <session-factory>
+        <property name="hibernate.connection.driver_class">com.mysql.cj.jdbc.Driver</property>
+        <property name="hibernate.connection.url">jdbc:mysql://localhost:3306/car_rental_agency</property>
+        <property name="hibernate.connection.username">root</property>
+        <property name="hibernate.connection.password"></property>
+        <property name="hibernate.hbm2ddl.auto">validate</property>
+        <property name="hibernate.connection.isolation">2</property>
+        <mapping class="ma.uir.awd.model.User"/>
+        <mapping class="ma.uir.awd.model.Role"/>
+        <mapping class="ma.uir.awd.model.CustomerProfile"/>
+        <mapping class="ma.uir.awd.model.VehicleCategory"/>
+        <mapping class="ma.uir.awd.model.Vehicle"/>
+        <mapping class="ma.uir.awd.model.Equipment"/>
+        <mapping class="ma.uir.awd.model.Reservation"/>
+        <mapping class="ma.uir.awd.model.ReservationEquipment"/>
+        <mapping class="ma.uir.awd.model.Rental"/>
+        <mapping class="ma.uir.awd.model.Invoice"/>
+        <mapping class="ma.uir.awd.model.MaintenanceRecord"/>
+        <mapping class="ma.uir.awd.model.AppSetting"/>
+    </session-factory>
+</hibernate-configuration>

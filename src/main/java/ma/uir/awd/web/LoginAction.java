@@ -1,27 +1,37 @@
 package ma.uir.awd.web;
-import com.opensymphony.xwork2.ActionContext;
-import com.opensymphony.xwork2.ActionSupport;
-import ma.uir.awd.model.User;
-public class LoginAction extends ActionSupport {
-    private String email, password, errorMessage;
-    public String execute() {
-        if ("admin@autoloc.ma".equals(email) && "1234".equals(password)) {
-            User u = new User(); u.setPrenom("Admin"); u.setNom("AutoLoc"); u.setRole("ADMIN"); u.setEmail(email);
-            ActionContext.getContext().getSession().put("user", u);
-            return SUCCESS;
-        } else if ("agent@autoloc.ma".equals(email) && "1234".equals(password)) {
-            User u = new User(); u.setPrenom("Agent"); u.setNom("AutoLoc"); u.setRole("AGENT"); u.setEmail(email);
-            ActionContext.getContext().getSession().put("user", u);
-            return SUCCESS;
-        } else if ("client@autoloc.ma".equals(email) && "1234".equals(password)) {
-            User u = new User(); u.setPrenom("Jean"); u.setNom("Client"); u.setRole("CLIENT"); u.setEmail(email);
-            ActionContext.getContext().getSession().put("user", u);
-            return SUCCESS;
+
+import ma.uir.awd.metier.BusinessException;
+import ma.uir.awd.metier.Compte;
+import org.apache.struts2.interceptor.parameter.StrutsParameter;
+
+public class LoginAction extends BaseAction {
+    private String email;
+    private String password;
+
+    @StrutsParameter
+    public void setEmail(String email) { this.email = email; }
+
+    @StrutsParameter
+    public void setPassword(String password) { this.password = password; }
+    @Override
+    protected String run() {
+        if ("login".equals(route())) return INPUT;
+        Compte account;
+        try {
+            account = Services.AUTH.login(email, password);
+        } catch (BusinessException ex) {
+            throw new BusinessException("Email ou mot de passe incorrect.");
         }
-        errorMessage = "Identifiants incorrects.";
-        return INPUT;
+        if (!account.isAdmin() && !account.isAgent() && !account.isCustomer()) {
+            throw new BusinessException("Aucun rôle ne permet d’ouvrir une session.");
+        }
+        request().getSession().invalidate();
+        request().getSession(true).setAttribute("account", account);
+        if (account.isAdmin()) return "admin";
+        if (account.isAgent()) return "agent";
+        return SUCCESS;
     }
-    public String getEmail() { return email; } public void setEmail(String email) { this.email = email; }
-    public String getPassword() { return password; } public void setPassword(String password) { this.password = password; }
-    public String getErrorMessage() { return errorMessage; }
+
+    @Override
+    protected String onError() { return INPUT; }
 }

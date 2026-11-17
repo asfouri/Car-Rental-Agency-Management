@@ -1,70 +1,239 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE struts PUBLIC
-        "-//Apache Software Foundation//DTD Struts Configuration 6.0//EN"
-        "http://struts.apache.org/dtds/struts-6.0.dtd">
+<!DOCTYPE struts PUBLIC "-//Apache Software Foundation//DTD Struts Configuration 6.0//EN"
+        "https://struts.apache.org/dtds/struts-6.0.dtd">
 <struts>
-    <constant name="struts.devMode" value="true" />
+    <constant name="struts.devMode" value="false"/>
     <constant name="struts.action.extension" value=","/>
-
-    <package name="default" extends="struts-default" namespace="/">
-
-        <!-- AWDPU-8 : Accueil -->
+    <constant name="struts.enable.DynamicMethodInvocation" value="false"/>
+    <constant name="struts.parameters.requireAnnotations" value="true"/>
+    <constant name="struts.i18n.encoding" value="UTF-8"/>
+    <constant name="struts.multipart.maxSize" value="2200000"/>
+    <constant name="struts.multipart.maxFileSize" value="2097152"/>
+    <constant name="struts.multipart.maxFiles" value="25"/>
+    <package name="autoloc" namespace="/" extends="struts-default" strict-method-invocation="true">
+        <interceptors>
+            <interceptor name="auth" class="ma.uir.awd.web.AuthInterceptor"/>
+            <interceptor-stack name="autolocStack">
+                <interceptor-ref name="exception"/>
+                <interceptor-ref name="auth"/>
+                <interceptor-ref name="actionFileUpload"/>
+                <interceptor-ref name="params"/>
+                <interceptor-ref name="conversionError"/>
+            </interceptor-stack>
+        </interceptors>
+        <default-interceptor-ref name="autolocStack"/>
+        <global-results>
+            <result name="login" type="redirectAction">login</result>
+            <result name="denied">/WEB-INF/views/error/access-denied.jsp</result>
+            <result name="error">/WEB-INF/views/error/problem.jsp</result>
+            <result name="failure">/WEB-INF/views/error/problem.jsp</result>
+        </global-results>
+        <global-exception-mappings>
+            <exception-mapping exception="java.lang.Exception" result="failure"/>
+        </global-exception-mappings>
         <action name="home" class="ma.uir.awd.web.HomeAction">
             <result name="success">/WEB-INF/views/home.jsp</result>
         </action>
-
-        <!-- Authentification -->
         <action name="login" class="ma.uir.awd.web.LoginAction">
+            <result name="success" type="redirectAction">
+                <param name="actionName">catalogue</param>
+            </result>
             <result name="input">/WEB-INF/views/auth/login.jsp</result>
-            <result name="success" type="redirectAction">home</result>
+            <result name="admin" type="redirectAction">
+                <param name="actionName">admin-dashboard</param>
+            </result>
+            <result name="agent" type="redirectAction">
+                <param name="actionName">agent-reservations</param>
+            </result>
         </action>
-        <action name="logout" class="ma.uir.awd.web.LogoutAction">
-            <result name="success" type="redirectAction">login</result>
+        <action name="login-submit" class="ma.uir.awd.web.LoginAction">
+            <result name="success" type="redirectAction">
+                <param name="actionName">catalogue</param>
+            </result>
+            <result name="input">/WEB-INF/views/auth/login.jsp</result>
+            <result name="admin" type="redirectAction">
+                <param name="actionName">admin-dashboard</param>
+            </result>
+            <result name="agent" type="redirectAction">
+                <param name="actionName">agent-reservations</param>
+            </result>
         </action>
         <action name="register" class="ma.uir.awd.web.RegisterAction">
+            <result name="success" type="redirectAction">
+                <param name="actionName">login</param>
+            </result>
             <result name="input">/WEB-INF/views/auth/register.jsp</result>
-            <result name="success" type="redirectAction">login</result>
         </action>
-
-        <!-- Catalogue et Recherche -->
-        <action name="catalogue" class="ma.uir.awd.web.client.VehicleCatalogAction">
+        <action name="register-submit" class="ma.uir.awd.web.RegisterAction">
+            <result name="success" type="redirectAction">
+                <param name="actionName">login</param>
+            </result>
+            <result name="input">/WEB-INF/views/auth/register.jsp</result>
+        </action>
+        <action name="logout" class="ma.uir.awd.web.LogoutAction">
+            <result name="success" type="redirectAction">
+                <param name="actionName">login</param>
+            </result>
+        </action>
+        <action name="catalogue" class="ma.uir.awd.web.VehicleCatalogAction">
             <result name="success">/WEB-INF/views/vehicles/catalogue.jsp</result>
         </action>
-        <action name="vehicle-detail" class="ma.uir.awd.web.client.VehicleDetailAction">
+        <action name="vehicle-detail" class="ma.uir.awd.web.VehicleDetailAction">
             <result name="success">/WEB-INF/views/vehicles/vehicle-detail.jsp</result>
         </action>
-
-        <!-- Admin -->
-        <action name="admin-users" class="ma.uir.awd.web.admin.UserAdminAction" method="list">
-            <result name="success">/WEB-INF/views/admin/users-list.jsp</result>
+        <action name="photo" class="ma.uir.awd.web.PhotoAction">
         </action>
-        <action name="admin-categories" class="ma.uir.awd.web.admin.CategoryAdminAction" method="list">
-            <result name="success">/WEB-INF/views/admin/categories-list.jsp</result>
+        <action name="client-book" class="ma.uir.awd.web.client.ReservationClientAction">
+            <result name="success" type="redirectAction">
+                <param name="actionName">client-reservations</param>
+            </result>
+            <result name="input">/WEB-INF/views/vehicles/vehicle-detail.jsp</result>
+        </action>
+        <action name="client-cancel" class="ma.uir.awd.web.client.ReservationClientAction">
+            <result name="success" type="redirectAction">
+                <param name="actionName">client-reservations</param>
+            </result>
+        </action>
+        <action name="client-reservations" class="ma.uir.awd.web.client.MyReservationsAction">
+            <result name="success">/WEB-INF/views/client/my-space.jsp</result>
+        </action>
+        <action name="client-invoices" class="ma.uir.awd.web.client.MyReservationsAction">
+            <result name="success">/WEB-INF/views/client/my-space.jsp</result>
+        </action>
+        <action name="invoice" class="ma.uir.awd.web.client.InvoiceAction">
+            <result name="success">/WEB-INF/views/client/invoice-detail.jsp</result>
+        </action>
+        <action name="agent-reservations" class="ma.uir.awd.web.agent.ReservationAgentAction">
+            <result name="success">/WEB-INF/views/agent/reservations.jsp</result>
+        </action>
+        <action name="agent-history" class="ma.uir.awd.web.agent.ReservationAgentAction">
+            <result name="success">/WEB-INF/views/agent/reservations.jsp</result>
+        </action>
+        <action name="agent-rentals" class="ma.uir.awd.web.agent.ReservationAgentAction">
+            <result name="success">/WEB-INF/views/agent/reservations.jsp</result>
+        </action>
+        <action name="agent-pickup" class="ma.uir.awd.web.agent.PickupAction">
+            <result name="success" type="redirectAction">
+                <param name="actionName">agent-rentals</param>
+            </result>
+            <result name="input">/WEB-INF/views/agent/pickup-form.jsp</result>
+        </action>
+        <action name="agent-pickup-save" class="ma.uir.awd.web.agent.PickupAction">
+            <result name="success" type="redirectAction">
+                <param name="actionName">agent-rentals</param>
+            </result>
+            <result name="input">/WEB-INF/views/agent/pickup-form.jsp</result>
+        </action>
+        <action name="agent-return" class="ma.uir.awd.web.agent.ReturnAction">
+            <result name="success" type="redirectAction">
+                <param name="actionName">invoice</param>
+                <param name="id">${invoiceId}</param>
+            </result>
+            <result name="input">/WEB-INF/views/agent/return-form.jsp</result>
+        </action>
+        <action name="agent-return-save" class="ma.uir.awd.web.agent.ReturnAction">
+            <result name="success" type="redirectAction">
+                <param name="actionName">invoice</param>
+                <param name="id">${invoiceId}</param>
+            </result>
+            <result name="input">/WEB-INF/views/agent/return-form.jsp</result>
+        </action>
+        <action name="agent-fleet" class="ma.uir.awd.web.agent.VehicleAdminAction">
+            <result name="success">/WEB-INF/views/agent/vehicle-list.jsp</result>
+        </action>
+        <action name="agent-vehicle" class="ma.uir.awd.web.agent.VehicleAdminAction">
+            <result name="success">/WEB-INF/views/agent/vehicle-list.jsp</result>
+            <result name="input">/WEB-INF/views/agent/vehicle-form.jsp</result>
+        </action>
+        <action name="agent-vehicle-save" class="ma.uir.awd.web.agent.VehicleAdminAction">
+            <result name="success">/WEB-INF/views/agent/vehicle-list.jsp</result>
+            <result name="input">/WEB-INF/views/agent/vehicle-form.jsp</result>
+            <result name="saved" type="redirectAction">
+                <param name="actionName">agent-fleet</param>
+            </result>
+        </action>
+        <action name="agent-vehicle-delete" class="ma.uir.awd.web.agent.VehicleAdminAction">
+            <result name="success">/WEB-INF/views/agent/vehicle-list.jsp</result>
+            <result name="saved" type="redirectAction">
+                <param name="actionName">agent-fleet</param>
+            </result>
+        </action>
+        <action name="agent-maintenance" class="ma.uir.awd.web.agent.MaintenanceAction">
+            <result name="success">/WEB-INF/views/agent/maintenance-list.jsp</result>
+        </action>
+        <action name="agent-maintenance-save" class="ma.uir.awd.web.agent.MaintenanceAction">
+            <result name="success">/WEB-INF/views/agent/maintenance-list.jsp</result>
+            <result name="saved" type="redirectAction">
+                <param name="actionName">agent-maintenance</param>
+                <param name="id">${vehicleId}</param>
+            </result>
         </action>
         <action name="admin-dashboard" class="ma.uir.awd.web.admin.DashboardAction">
             <result name="success">/WEB-INF/views/admin/dashboard.jsp</result>
         </action>
-
-        <!-- Agent -->
-        <action name="agent-reservations" class="ma.uir.awd.web.agent.ReservationAgentAction" method="list">
-            <result name="success">/WEB-INF/views/agent/reservations.jsp</result>
+        <action name="admin-users" class="ma.uir.awd.web.admin.UserAdminAction">
+            <result name="success">/WEB-INF/views/admin/users-list.jsp</result>
         </action>
-        <action name="agent-pickup" class="ma.uir.awd.web.agent.PickupAction">
-            <result name="input">/WEB-INF/views/agent/pickup-form.jsp</result>
-            <result name="success">/WEB-INF/views/agent/reservations.jsp</result>
+        <action name="admin-user" class="ma.uir.awd.web.admin.UserAdminAction">
+            <result name="input">/WEB-INF/views/admin/user-form.jsp</result>
         </action>
-        <action name="agent-return" class="ma.uir.awd.web.agent.ReturnAction">
-            <result name="input">/WEB-INF/views/agent/return-form.jsp</result>
-            <result name="success">/WEB-INF/views/agent/invoice.jsp</result>
+        <action name="admin-user-save" class="ma.uir.awd.web.admin.UserAdminAction">
+            <result name="input">/WEB-INF/views/admin/user-form.jsp</result>
+            <result name="saved" type="redirectAction">
+                <param name="actionName">admin-users</param>
+            </result>
         </action>
-
-        <!-- Client -->
-        <action name="mes-reservations" class="ma.uir.awd.web.client.MySpaceAction" method="reservations">
-            <result name="success">/WEB-INF/views/client/my-space.jsp</result>
+        <action name="admin-user-delete" class="ma.uir.awd.web.admin.UserAdminAction">
+            <result name="saved" type="redirectAction">
+                <param name="actionName">admin-users</param>
+            </result>
         </action>
-        <action name="mes-factures" class="ma.uir.awd.web.client.MySpaceAction" method="factures">
-            <result name="success">/WEB-INF/views/client/my-space.jsp</result>
+        <action name="admin-categories" class="ma.uir.awd.web.admin.CategoryAdminAction">
+            <result name="success">/WEB-INF/views/admin/categories-list.jsp</result>
         </action>
-
+        <action name="admin-category" class="ma.uir.awd.web.admin.CategoryAdminAction">
+            <result name="input">/WEB-INF/views/admin/category-form.jsp</result>
+        </action>
+        <action name="admin-category-save" class="ma.uir.awd.web.admin.CategoryAdminAction">
+            <result name="input">/WEB-INF/views/admin/category-form.jsp</result>
+            <result name="saved" type="redirectAction">
+                <param name="actionName">admin-categories</param>
+            </result>
+        </action>
+        <action name="admin-category-delete" class="ma.uir.awd.web.admin.CategoryAdminAction">
+            <result name="success">/WEB-INF/views/admin/categories-list.jsp</result>
+            <result name="saved" type="redirectAction">
+                <param name="actionName">admin-categories</param>
+            </result>
+        </action>
+        <action name="admin-settings" class="ma.uir.awd.web.admin.SettingsAction">
+            <result name="success">/WEB-INF/views/admin/settings.jsp</result>
+        </action>
+        <action name="admin-settings-save" class="ma.uir.awd.web.admin.SettingsAction">
+            <result name="success">/WEB-INF/views/admin/settings.jsp</result>
+            <result name="saved" type="redirectAction">
+                <param name="actionName">admin-settings</param>
+            </result>
+        </action>
+        <action name="admin-equipment" class="ma.uir.awd.web.admin.EquipmentAdminAction">
+            <result name="success" type="redirectAction">
+                <param name="actionName">admin-settings</param>
+            </result>
+            <result name="input">/WEB-INF/views/admin/equipment-form.jsp</result>
+        </action>
+        <action name="admin-equipment-save" class="ma.uir.awd.web.admin.EquipmentAdminAction">
+            <result name="success" type="redirectAction">
+                <param name="actionName">admin-settings</param>
+            </result>
+            <result name="input">/WEB-INF/views/admin/equipment-form.jsp</result>
+        </action>
+        <action name="admin-equipment-delete" class="ma.uir.awd.web.admin.EquipmentAdminAction">
+            <result name="success" type="redirectAction">
+                <param name="actionName">admin-settings</param>
+            </result>
+        </action>
+        <action name="admin-ml" class="ma.uir.awd.web.admin.MlAction">
+            <result name="success">/WEB-INF/views/admin/ml.jsp</result>
+        </action>
     </package>
 </struts>

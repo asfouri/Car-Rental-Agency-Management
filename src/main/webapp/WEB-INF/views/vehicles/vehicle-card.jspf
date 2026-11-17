@@ -1,0 +1,11 @@
+<%@ page pageEncoding="UTF-8" %>
+<%@ taglib prefix="auto" tagdir="/WEB-INF/tags" %>
+<article class="card vehicle-card">
+    <auto:vehiclePhoto vehicle="${vehicle}"/>
+    <div class="vehicle-content">
+        <div class="title-row"><h3><c:out value="${vehicle.name}"/></h3><span class="badge ${vehicle.status}"><c:out value="${labels[vehicle.status]}"/></span></div>
+        <p class="muted"><c:out value="${vehicle.category.name}"/> · <c:out value="${labels[vehicle.fuelType]}"/> · <c:out value="${labels[vehicle.gearbox]}"/> · <c:out value="${vehicle.seats}"/> places</p>
+        <p class="rate"><fmt:formatNumber value="${vehicle.dailyRate}" minFractionDigits="2" maxFractionDigits="2"/> MAD <span>/ jour</span></p>
+        <a class="primary" href="${base}/vehicle-detail?id=${vehicle.id}&amp;start=<c:out value="${param.start}"/>&amp;end=<c:out value="${param.end}"/>">Voir et réserver</a>
+    </div>
+</article>

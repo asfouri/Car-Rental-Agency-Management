@@ -1,0 +1,125 @@
+package ma.uir.awd.metier;
+
+import ma.uir.awd.model.*;
+import ma.uir.awd.dao.*;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Locale;
+
+import static ma.uir.awd.metier.Validation.*;
+
+public class VehiculeMetierImpl extends TransactionalMetier implements IVehiculeMetier {
+    private final IVehiculeDao vehicles;
+    private final ICategorieDao categories;
+    private final IUserDao users;
+    private final IReservationDao reservations;
+    private final ILocationDao rentals;
+
+    public VehiculeMetierImpl(ITransactionDao transactions, IVehiculeDao vehicles, ICategorieDao categories,
+                              IUserDao users, IReservationDao reservations, ILocationDao rentals) {
+        super(transactions);
+        this.vehicles = vehicles;
+        this.categories = categories;
+        this.users = users;
+        this.reservations = reservations;
+        this.rentals = rentals;
+    }
+
+    public List<Vehicle> search(Search filter) {
+        if (filter.start() != null || filter.end() != null) dates(filter.start(), filter.end());
+        if (filter.min() != null) money(filter.min(), "99999999.99", "Le prix minimum");
+        if (filter.max() != null) money(filter.max(), "99999999.99", "Le prix maximum");
+        require(filter.min() == null || filter.max() == null || filter.min().compareTo(filter.max()) <= 0,
+                "Le prix maximum doit être supérieur ou égal au minimum.");
+        if (filter.fuel() != null) fuel(filter.fuel());
+        if (filter.gearbox() != null) gearbox(filter.gearbox());
+        return inTransaction(() -> {
+            List<Vehicle> candidates = vehicles.catalog(filter.category(), filter.fuel(), filter.gearbox(),
+                    filter.min(), filter.max());
+            if (filter.start() == null) return candidates;
+            LocalDate today = LocalDate.now();
+            require(!filter.start().isBefore(today), "Choisissez une date de départ à partir d’aujourd’hui.");
+            var unavailable = reservations.overlapping(filter.start(), filter.end());
+            unavailable.addAll(rentals.overdueVehicles(today));
+            return candidates.stream().filter(v -> !"MAINTENANCE".equals(v.getStatus()))
+                    .filter(v -> !unavailable.contains(v.getId())).toList();
+        });
+    }
+
+    static String fuel(String value) {
+        return choice(value, "Le carburant", "PETROL", "DIESEL", "HYBRID", "ELECTRIC", "OTHER");
+    }
+
+    static String gearbox(String value) {
+        return choice(value, "La boîte de vitesses", "MANUAL", "AUTOMATIC");
+    }
+
+    public Vehicle publicVehicle(Long id) {
+        return inTransaction(() -> {
+            Vehicle vehicle = found(vehicles.find(id, false), "Le véhicule");
+            require(vehicle.isActive() && vehicle.getCategory().isActive(), "Le véhicule est indisponible.");
+            return vehicle;
+        });
+    }
+
+    public List<Vehicle> fleet(Long actor) {
+        return inTransaction(() -> {
+            Accounts.active(users, actor, "ADMIN", "AGENT");
+            return vehicles.fleet();
+        });
+    }
+
+    public Vehicle get(Long actor, Long id) {
+        return inTransaction(() -> {
+            Accounts.active(users, actor, "ADMIN", "AGENT");
+            return found(vehicles.find(id, false), "Le véhicule");
+        });
+    }
+
+    public void save(Long actor, Long id, Details input) {
+        inTransaction(() -> {
+            Accounts.active(users, actor, "ADMIN", "AGENT");
+            Vehicle vehicle = id == null ? new Vehicle() : found(vehicles.find(id, true), "Le véhicule");
+            require(vehicle.isActive(), "Ce véhicule est archivé.");
+            VehicleCategory category = found(categories.find(input.category()), "La catégorie");
+            require(category.isActive(), "Cette catégorie est inactive.");
+            vehicle.setCategory(category);
+            vehicle.setBrand(required(input.brand(), 80, "La marque"));
+            vehicle.setModel(required(input.model(), 100, "Le modèle"));
+            vehicle.setLicencePlate(required(input.plate(), 30, "La plaque").toUpperCase(Locale.ROOT));
+            vehicle.setFuelType(fuel(input.fuel()));
+            vehicle.setGearbox(gearbox(input.gearbox()));
+            require(input.seats() != null && input.seats() >= 1 && input.seats() <= 30, "Le nombre de places est invalide.");
+            require(input.mileage() != null && input.mileage() >= vehicle.getCurrentMileage(), "Le kilométrage ne peut pas diminuer.");
+            vehicle.setSeats(input.seats().shortValue());
+            vehicle.setCurrentMileage(input.mileage());
+            vehicle.setDailyRate(money(input.rate(), "99999999.99", "Le tarif journalier"));
+            if (input.photo() != null) vehicle.setPhotoUrl(input.photo());
+            if ("RENTED".equals(vehicle.getStatus())) {
+                require(!input.maintenance(), "Un véhicule loué ne peut pas passer en maintenance.");
+            } else {
+                vehicle.setStatus(input.maintenance() ? "MAINTENANCE" : "AVAILABLE");
+            }
+            vehicle.setUpdatedAt(LocalDateTime.now());
+            if (id == null) {
+                vehicle.setCreatedAt(vehicle.getUpdatedAt());
+                vehicles.save(vehicle);
+            }
+            return null;
+        });
+    }
+
+    public void delete(Long actor, Long id) {
+        inTransaction(() -> {
+            Accounts.active(users, actor, "ADMIN", "AGENT");
+            Vehicle vehicle = found(vehicles.find(id, true), "Le véhicule");
+            require(!rentals.hasActiveRental(id) && !reservations.hasConfirmedBookings(id, LocalDate.now()),
+                    "Ce véhicule a des réservations ou une location en cours.");
+            vehicle.setActive(false);
+            vehicle.setUpdatedAt(LocalDateTime.now());
+            return null;
+        });
+    }
+}
