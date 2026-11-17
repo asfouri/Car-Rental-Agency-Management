@@ -1,0 +1,7 @@
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
+<c:set var="pageTitle" value="Équipement"/>
+<%@ include file="/WEB-INF/views/layout/header.jsp" %>
+<a href="${base}/admin-settings" class="back">← Paramètres</a><section class="card"><h1>${empty item ? 'Nouvel équipement' : 'Modifier l’équipement'}</h1><form method="post" class="form-grid" action="${base}/admin-equipment-save" ><input type="hidden" name="_csrf" value="${csrf}"><input type="hidden" name="id" value="<c:out value="${item.id}"/>"><label>Nom<input name="name" type="text" value="<c:out value="${(pageContext.request.method == 'POST' ? param.name : (item.name))}"/>" required maxlength="100"></label><label>Description<textarea name="description" maxlength="500"><c:out value="${(pageContext.request.method == 'POST' ? param.description : (item.description))}"/></textarea></label><label>Prix par jour (MAD)<input name="price" type="number" value="<c:out value="${(pageContext.request.method == 'POST' ? param.price : (item.dailyPrice))}"/>" required min="0" step="0.01"></label><div class="actions"><button type="submit" class="primary">Enregistrer</button><a href="${base}/admin-settings" class="secondary">Annuler</a></div></form></section>
+<%@ include file="/WEB-INF/views/layout/footer.jsp" %>
