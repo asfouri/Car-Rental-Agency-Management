@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE struts PUBLIC
+        "-//Apache Software Foundation//DTD Struts Configuration 6.0//EN"
+        "http://struts.apache.org/dtds/struts-6.0.dtd">
+<struts>
+    <constant name="struts.devMode" value="true" />
+    <constant name="struts.action.extension" value=","/>
+
+    <package name="default" extends="struts-default" namespace="/">
+
+        <!-- AWDPU-8 : Accueil -->
+        <action name="home" class="ma.uir.awd.web.HomeAction">
+            <result name="success">/WEB-INF/views/home.jsp</result>
+        </action>
+
+        <!-- Authentification -->
+        <action name="login" class="ma.uir.awd.web.LoginAction">
+            <result name="input">/WEB-INF/views/auth/login.jsp</result>
+            <result name="success" type="redirectAction">home</result>
+        </action>
+        <action name="logout" class="ma.uir.awd.web.LogoutAction">
+            <result name="success" type="redirectAction">login</result>
+        </action>
+        <action name="register" class="ma.uir.awd.web.RegisterAction">
+            <result name="input">/WEB-INF/views/auth/register.jsp</result>
+            <result name="success" type="redirectAction">login</result>
+        </action>
+
+        <!-- Catalogue et Recherche -->
+        <action name="catalogue" class="ma.uir.awd.web.client.VehicleCatalogAction">
+            <result name="success">/WEB-INF/views/vehicles/catalogue.jsp</result>
+        </action>
+        <action name="vehicle-detail" class="ma.uir.awd.web.client.VehicleDetailAction">
+            <result name="success">/WEB-INF/views/vehicles/vehicle-detail.jsp</result>
+        </action>
+
+        <!-- Admin -->
+        <action name="admin-users" class="ma.uir.awd.web.admin.UserAdminAction" method="list">
+            <result name="success">/WEB-INF/views/admin/users-list.jsp</result>
+        </action>
+        <action name="admin-categories" class="ma.uir.awd.web.admin.CategoryAdminAction" method="list">
+            <result name="success">/WEB-INF/views/admin/categories-list.jsp</result>
+        </action>
+        <action name="admin-dashboard" class="ma.uir.awd.web.admin.DashboardAction">
+            <result name="success">/WEB-INF/views/admin/dashboard.jsp</result>
+        </action>
+
+        <!-- Agent -->
+        <action name="agent-reservations" class="ma.uir.awd.web.agent.ReservationAgentAction" method="list">
+            <result name="success">/WEB-INF/views/agent/reservations.jsp</result>
+        </action>
+        <action name="agent-pickup" class="ma.uir.awd.web.agent.PickupAction">
+            <result name="input">/WEB-INF/views/agent/pickup-form.jsp</result>
+            <result name="success">/WEB-INF/views/agent/reservations.jsp</result>
+        </action>
+        <action name="agent-return" class="ma.uir.awd.web.agent.ReturnAction">
+            <result name="input">/WEB-INF/views/agent/return-form.jsp</result>
+            <result name="success">/WEB-INF/views/agent/invoice.jsp</result>
+        </action>
+
+        <!-- Client -->
+        <action name="mes-reservations" class="ma.uir.awd.web.client.MySpaceAction" method="reservations">
+            <result name="success">/WEB-INF/views/client/my-space.jsp</result>
+        </action>
+        <action name="mes-factures" class="ma.uir.awd.web.client.MySpaceAction" method="factures">
+            <result name="success">/WEB-INF/views/client/my-space.jsp</result>
+        </action>
+
+    </package>
+</struts>
