@@ -1,10 +1,27 @@
 "use strict";
 
-for (const form of document.querySelectorAll("form[data-confirm]")) {
+for (const form of document.querySelectorAll('form[method="post"]')) {
     form.addEventListener("submit", event => {
-        if (!window.confirm(form.dataset.confirm)) event.preventDefault();
+        if (form.dataset.submitting === "true") {
+            event.preventDefault();
+            return;
+        }
+        if (form.dataset.confirm && !window.confirm(form.dataset.confirm)) {
+            event.preventDefault();
+            return;
+        }
+        form.dataset.submitting = "true";
+        const submitter = event.submitter || form.querySelector('button[type="submit"], input[type="submit"]');
+        if (submitter) submitter.disabled = true;
     });
 }
+window.addEventListener("pageshow", () => {
+    for (const form of document.querySelectorAll('form[method="post"]')) {
+        delete form.dataset.submitting;
+        const submitter = form.querySelector('button[type="submit"], input[type="submit"]');
+        if (submitter) submitter.disabled = false;
+    }
+});
 for (const trigger of document.querySelectorAll("[data-print]")) {
     trigger.addEventListener("click", () => window.print());
 }

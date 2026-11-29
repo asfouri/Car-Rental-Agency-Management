@@ -9,14 +9,14 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title><c:out value="${pageTitle}"/> · AutoLoc</title>
-    <link rel="stylesheet" href="${base}/css/style.css">
-    <script defer src="${base}/js/app.js"></script>
+    <link rel="stylesheet" href="${base}/css/style.css?v=8">
+    <script defer src="${base}/js/app.js?v=2"></script>
 </head>
 <body>
 <a class="skip" href="#main">Aller au contenu</a>
 <header class="site-header">
     <div class="shell navigation">
-        <a href="${base}/home" class="brand">AutoLoc</a>
+        <a href="${base}/home" class="brand"><span class="brand-mark" aria-hidden="true">A</span><span>AutoLoc</span></a>
         <nav aria-label="Navigation principale">
             <c:choose>
                 <c:when test="${account.admin}">
@@ -25,7 +25,7 @@
                     <a href="${base}/agent-fleet">Flotte</a> <a href="${base}/agent-reservations">Réservations</a> <a href="${base}/agent-rentals">Locations</a>
                 </c:when>
                 <c:when test="${account.agent}">
-                    <a href="${base}/agent-fleet">Flotte</a> <a href="${base}/agent-reservations">Réservations</a> <a href="${base}/agent-rentals">Locations</a>
+                    <a href="${base}/agent-dashboard">Tableau de bord</a> <a href="${base}/agent-fleet">Flotte</a> <a href="${base}/agent-reservations">Réservations</a> <a href="${base}/agent-rentals">Locations</a>
                 </c:when>
                 <c:otherwise>
                     <a href="${base}/home">Accueil</a> <a href="${base}/catalogue">Véhicules</a>

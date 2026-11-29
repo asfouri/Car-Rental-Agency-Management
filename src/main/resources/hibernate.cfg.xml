@@ -22,5 +22,7 @@
         <mapping class="ma.uir.awd.model.Invoice"/>
         <mapping class="ma.uir.awd.model.MaintenanceRecord"/>
         <mapping class="ma.uir.awd.model.AppSetting"/>
+        <mapping class="ma.uir.awd.model.MlTrainingRun"/>
+        <mapping class="ma.uir.awd.model.MlForecast"/>
     </session-factory>
 </hibernate-configuration>

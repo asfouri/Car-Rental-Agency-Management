@@ -5,8 +5,11 @@ import ma.uir.awd.dao.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import static ma.uir.awd.metier.Validation.*;
 
@@ -38,14 +41,27 @@ public class VehiculeMetierImpl extends TransactionalMetier implements IVehicule
         return inTransaction(() -> {
             List<Vehicle> candidates = vehicles.catalog(filter.category(), filter.fuel(), filter.gearbox(),
                     filter.min(), filter.max());
-            if (filter.start() == null) return candidates;
+            if (filter.start() == null) return onePerModel(candidates);
             LocalDate today = LocalDate.now();
             require(!filter.start().isBefore(today), "Choisissez une date de départ à partir d’aujourd’hui.");
             var unavailable = reservations.overlapping(filter.start(), filter.end());
             unavailable.addAll(rentals.overdueVehicles(today));
-            return candidates.stream().filter(v -> !"MAINTENANCE".equals(v.getStatus()))
+            List<Vehicle> available = candidates.stream().filter(v -> !"MAINTENANCE".equals(v.getStatus()))
                     .filter(v -> !unavailable.contains(v.getId())).toList();
+            return onePerModel(available);
         });
+    }
+
+    private static List<Vehicle> onePerModel(List<Vehicle> candidates) {
+        Map<String, Vehicle> unique = new LinkedHashMap<>();
+        Comparator<Vehicle> preferredCopy = Comparator
+                .comparingInt((Vehicle v) -> "AVAILABLE".equals(v.getStatus()) ? 0 : 1)
+                .thenComparing(Vehicle::getDailyRate);
+        for (Vehicle candidate : candidates) {
+            unique.merge(candidate.getName(), candidate,
+                    (current, next) -> preferredCopy.compare(next, current) < 0 ? next : current);
+        }
+        return List.copyOf(unique.values());
     }
 
     static String fuel(String value) {

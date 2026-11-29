@@ -50,5 +50,13 @@ public class LocationDaoImpl implements ILocationDao {
                 """, Rental.class).setParameter("agent", agent).list();
     }
 
+    public List<VehiclePopularity> vehiclePopularity() {
+        return session().createQuery("""
+                select r.reservation.vehicle.id, count(r.id) from Rental r
+                group by r.reservation.vehicle.id order by count(r.id) desc
+                """, Object[].class).list().stream()
+                .map(row -> new VehiclePopularity((Long) row[0], (Long) row[1])).toList();
+    }
+
     public void save(Rental rental) { session().persist(rental); }
 }

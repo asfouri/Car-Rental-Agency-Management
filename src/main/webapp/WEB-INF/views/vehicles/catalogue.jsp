@@ -20,7 +20,13 @@
     </aside>
     <section>
         <div class="title-row"><h1>Catalogue</h1></div>
-        <div class="vehicle-grid"><c:forEach items="${vehicles}" var="vehicle"><%@ include file="/WEB-INF/views/vehicles/vehicle-card.jspf" %></c:forEach></div>
+        <c:if test="${not empty recommendedVehicles}">
+            <section class="recommendation-section" aria-labelledby="recommendations-title">
+                <div class="recommendation-heading"><div><span class="eyebrow"><c:choose><c:when test="${personalizedRecommendations}">SÉLECTION PERSONNALISÉE</c:when><c:when test="${popularRecommendations}">LES PLUS LOUÉS</c:when><c:otherwise>SÉLECTION DISPONIBLE</c:otherwise></c:choose></span><h2 id="recommendations-title"><c:choose><c:when test="${personalizedRecommendations}">Recommandé pour vous</c:when><c:when test="${popularRecommendations}">Les modèles préférés des clients</c:when><c:otherwise>À découvrir</c:otherwise></c:choose></h2></div><span class="recommendation-note"><c:choose><c:when test="${personalizedRecommendations}">Selon vos locations et votre budget</c:when><c:when test="${popularRecommendations}">Classés selon les locations passées</c:when><c:otherwise>Véhicules disponibles en premier</c:otherwise></c:choose></span></div>
+                <div class="vehicle-grid recommendations-grid"><c:forEach items="${recommendedVehicles}" var="vehicle"><%@ include file="/WEB-INF/views/vehicles/vehicle-card.jspf" %></c:forEach></div>
+            </section>
+        </c:if>
+        <c:if test="${not empty otherVehicles}"><div class="catalog-results-heading"><h2>Tous les véhicules</h2><span><c:out value="${otherVehicleCount}"/> autres modèles</span></div><div class="vehicle-grid"><c:forEach items="${otherVehicles}" var="vehicle"><%@ include file="/WEB-INF/views/vehicles/vehicle-card.jspf" %></c:forEach></div></c:if>
         <c:if test="${empty vehicles and empty error}"><p class="card">Aucun véhicule ne correspond à ces filtres.</p></c:if>
     </section>
 </div>

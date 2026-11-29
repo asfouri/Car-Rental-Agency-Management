@@ -14,7 +14,7 @@ import java.util.logging.Logger;
 public class AuthInterceptor extends AbstractInterceptor {
     private static final Logger LOG = Logger.getLogger(AuthInterceptor.class.getName());
     private static final Set<String> WRITES = Set.of(
-            "login-submit", "register-submit", "logout", "client-book", "client-cancel",
+            "login-submit", "register-submit", "logout", "client-book", "client-cancel", "admin-ml-train",
             "agent-pickup-save", "agent-return-save", "agent-vehicle-save", "agent-vehicle-delete",
             "agent-maintenance-save", "admin-user-save", "admin-user-delete", "admin-category-save",
             "admin-category-delete", "admin-settings-save", "admin-equipment-save", "admin-equipment-delete");

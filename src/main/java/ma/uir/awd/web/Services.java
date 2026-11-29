@@ -14,6 +14,7 @@ public final class Services {
     private static final IFactureDao INVOICE_DAO = new FactureDaoImpl();
     private static final IParametreDao SETTINGS_DAO = new ParametreDaoImpl();
     private static final IMaintenanceDao MAINTENANCE_DAO = new MaintenanceDaoImpl();
+    private static final IMlDao ML_DAO = new MlDaoImpl();
 
     public static final IAuthMetier AUTH = new AuthMetierImpl(TRANSACTIONS, USER_DAO);
     public static final IUserMetier USERS = new UserMetierImpl(TRANSACTIONS, USER_DAO);
@@ -30,7 +31,10 @@ public final class Services {
     public static final IMaintenanceMetier MAINTENANCE = new MaintenanceMetierImpl(TRANSACTIONS, MAINTENANCE_DAO,
             VEHICLE_DAO, USER_DAO);
     public static final IStatsMetier STATS = new StatsMetierImpl(TRANSACTIONS, INVOICE_DAO, RENTAL_DAO, VEHICLE_DAO,
-            USER_DAO, SETTINGS_DAO);
+            RESERVATION_DAO, USER_DAO, SETTINGS_DAO);
+    public static final IPredictionMetier PREDICTIONS = new PredictionMetierImpl(TRANSACTIONS, ML_DAO, USER_DAO);
+    public static final IRecommendationMetier RECOMMENDATIONS = new RecommendationMetierImpl(TRANSACTIONS,
+            VEHICLES, RESERVATION_DAO, RENTAL_DAO, USER_DAO);
 
     private Services() {}
 }

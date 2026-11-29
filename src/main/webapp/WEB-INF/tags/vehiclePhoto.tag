@@ -11,12 +11,12 @@
         <img class="${imageClass}" src="${photoUrl}" alt="<c:out value="${vehicle.name}"/>" loading="lazy">
     </c:when>
     <c:otherwise>
-        <%-- The coordinates follow the four-by-four sheet in images/vehicle-demo-grid.*. --%>
+        <%-- The coordinates follow the luxury vehicle photo sheet. --%>
         <c:set var="positions" value="${{
-            'Dacia Duster':'0% 0%', 'Dacia Logan':'33.333% 0%', 'Dacia Sandero':'66.667% 0%', 'Fiat Tipo':'100% 0%',
-            'Hyundai Tucson':'0% 33.333%', 'Peugeot 208':'33.333% 33.333%', 'Peugeot 3008':'66.667% 33.333%', 'Peugeot 308':'100% 33.333%',
-            'Peugeot Rifter':'0% 66.667%', 'Renault Clio':'33.333% 66.667%', 'Renault Trafic':'66.667% 66.667%', 'Skoda Octavia':'100% 66.667%',
-            'Toyota Yaris':'0% 100%', 'Volkswagen Golf':'33.333% 100%'
+            'Mercedes-Benz S-Class':'0% 0%', 'BMW 7 Series':'33.333% 0%', 'Audi A8':'66.667% 0%', 'Porsche Panamera':'100% 0%',
+            'Mercedes-Benz E-Class':'0% 33.333%', 'BMW 5 Series':'33.333% 33.333%', 'Audi A6':'66.667% 33.333%', 'Tesla Model S':'100% 33.333%',
+            'Porsche 911':'0% 66.667%', 'Maserati GranTurismo':'33.333% 66.667%', 'Jaguar F-Type':'66.667% 66.667%', 'Land Rover Range Rover Sport':'100% 66.667%',
+            'Porsche Cayenne':'0% 100%', 'Mercedes-Benz GLE':'33.333% 100%', 'Mercedes-Benz V-Class':'66.667% 100%', 'Land Rover Defender 110':'100% 100%'
         }}"/>
         <c:set var="position" value="${positions[vehicle.name]}"/>
         <c:choose>

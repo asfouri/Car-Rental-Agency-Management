@@ -43,7 +43,7 @@
                 <param name="actionName">admin-dashboard</param>
             </result>
             <result name="agent" type="redirectAction">
-                <param name="actionName">agent-reservations</param>
+                <param name="actionName">agent-dashboard</param>
             </result>
         </action>
         <action name="login-submit" class="ma.uir.awd.web.LoginAction">
@@ -55,7 +55,7 @@
                 <param name="actionName">admin-dashboard</param>
             </result>
             <result name="agent" type="redirectAction">
-                <param name="actionName">agent-reservations</param>
+                <param name="actionName">agent-dashboard</param>
             </result>
         </action>
         <action name="register" class="ma.uir.awd.web.RegisterAction">
@@ -105,6 +105,9 @@
         </action>
         <action name="agent-reservations" class="ma.uir.awd.web.agent.ReservationAgentAction">
             <result name="success">/WEB-INF/views/agent/reservations.jsp</result>
+        </action>
+        <action name="agent-dashboard" class="ma.uir.awd.web.agent.AgentDashboardAction">
+            <result name="success">/WEB-INF/views/agent/dashboard.jsp</result>
         </action>
         <action name="agent-history" class="ma.uir.awd.web.agent.ReservationAgentAction">
             <result name="success">/WEB-INF/views/agent/reservations.jsp</result>
@@ -234,6 +237,11 @@
         </action>
         <action name="admin-ml" class="ma.uir.awd.web.admin.MlAction">
             <result name="success">/WEB-INF/views/admin/ml.jsp</result>
+        </action>
+        <action name="admin-ml-train" class="ma.uir.awd.web.admin.MlTrainAction">
+            <result name="saved" type="redirectAction">
+                <param name="actionName">admin-ml</param>
+            </result>
         </action>
     </package>
 </struts>

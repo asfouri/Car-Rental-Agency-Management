@@ -19,15 +19,17 @@ public class StatsMetierImpl extends TransactionalMetier implements IStatsMetier
     private final IFactureDao invoices;
     private final ILocationDao rentals;
     private final IVehiculeDao vehicles;
+    private final IReservationDao reservations;
     private final IUserDao users;
     private final IParametreDao settings;
 
     public StatsMetierImpl(ITransactionDao transactions, IFactureDao invoices, ILocationDao rentals,
-                           IVehiculeDao vehicles, IUserDao users, IParametreDao settings) {
+                           IVehiculeDao vehicles, IReservationDao reservations, IUserDao users, IParametreDao settings) {
         super(transactions);
         this.invoices = invoices;
         this.rentals = rentals;
         this.vehicles = vehicles;
+        this.reservations = reservations;
         this.users = users;
         this.settings = settings;
     }
@@ -54,9 +56,15 @@ public class StatsMetierImpl extends TransactionalMetier implements IStatsMetier
             }
             List<Rental> active = rentals.active(null);
             long late = active.stream().filter(r -> today.isAfter(r.getReservation().getPlannedReturnDate())).count();
-            int fleetSize = vehicles.fleet().size();
+            List<Vehicle> fleet = vehicles.fleet();
+            int fleetSize = fleet.size();
+            long available = fleet.stream().filter(v -> "AVAILABLE".equals(v.getStatus())).count();
+            long maintenance = fleet.stream().filter(v -> "MAINTENANCE".equals(v.getStatus())).count();
+            long upcomingPickups = reservations.confirmed().stream()
+                    .filter(r -> !r.getPickupDate().isBefore(today)).count();
             long occupancy = fleetSize == 0 ? 0 : Math.round(active.size() * 100.0 / fleetSize);
-            return new Report(year, monthRevenue, active.size(), late, occupancy,
+            return new Report(year, monthRevenue, active.size(), late, occupancy, fleetSize, available, maintenance,
+                    upcomingPickups,
                     found(settings.current(), "La configuration").getCurrencyCode(), months, categories);
         });
     }
