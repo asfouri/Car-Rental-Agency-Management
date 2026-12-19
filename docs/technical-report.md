@@ -109,17 +109,23 @@ User and role use a direct Hibernate many-to-many association. Reservation equip
 
 ## Rental lifecycle
 
-1. The customer books an available vehicle over a half-open date range. Maintenance vehicles and overlapping bookings are rejected. A vehicle with an overdue active rental is held out of new bookings until it is returned.
+1. The customer books an available vehicle over a half-open date range. Maintenance vehicles and overlapping bookings are rejected. A vehicle with an overdue active rental (still out after its planned return day) is held out of new bookings until it is returned. When the chosen copy is taken, the booking page suggests the cheapest identical copy (same brand, model and category) that is free on the same dates.
 2. The agent records pickup mileage and fuel. The reservation becomes `PICKED_UP`, the rental becomes `ACTIVE` and the vehicle becomes `RENTED`.
-3. On return, mileage and fuel are recorded, the reservation and rental are closed, and the vehicle becomes available. These updates and invoice creation are committed together.
+3. On return, which any agent or the administrator can record, mileage and fuel are recorded, the reservation and rental are closed, and the vehicle becomes available. These updates and invoice creation are committed together.
 4. Billing multiplies the booked prices by the planned rental days, adds a percentage of the booked vehicle rate for each overdue calendar day, then applies VAT to the subtotal. Rates and totals are copied to the invoice. Percentages are rounded to two decimal places with half-up rounding.
 
 Vehicle-row locks serialize booking, pickup, return, and fleet state changes for one vehicle. The database also permits only one rental per reservation and one invoice per rental.
 
 ## Demonstration history
 
-The base seed supplies five categories, sixty vehicles, three equipment types, and demo accounts. The history seed generates 106 completed weeks of linked reservations, rentals, and invoices. It gives SUVs a summer peak and utility vehicles a November–December peak. Most pickups occur Thursday through Saturday, and the economy and city segments draw from a pool of frequent customers. Some rentals include optional equipment or are returned late. Pickup times and category snapshots are available to the future ML DAO.
+The base seed supplies five categories, sixty vehicles, three equipment types, and demo accounts. The history seed generates 106 completed weeks of linked reservations, rentals, and invoices. It gives SUVs a summer peak and utility vehicles a November–December peak. Most pickups occur Thursday through Saturday, and the saloon segments draw from a pool of frequent customers. Some rentals include optional equipment or are returned late. Pickup times and category snapshots feed the ML DAO.
 
 ## Machine learning
 
-The ML implementation is reserved for the project author. Record the chosen task, features, algorithm, train/test split, and held-out metrics against a baseline here after implementing and evaluating the model.
+- **Task:** weekly demand forecasting (regression): the number of pick-ups per active vehicle category for each of the next four weeks.
+- **Placement:** `PredictionMetierImpl` behind `IPredictionMetier` in the business layer; training data is read through `IMlDao`.
+- **Model:** Weka `LinearRegression`, one model per category.
+- **Features:** week trend, season (sine and cosine of the week of the year), and lags of 1, 4 and 52 weeks.
+- **Split:** chronological. The first 52 weeks only feed the yearly lag; of the remaining weeks, the first 44 per category train the model and the last 10 test it (220 training rows, 50 test rows with five categories). The model is then refitted on all weeks to forecast.
+- **Metrics on the held-out weeks:** MAE 0.28 against 0.54 for the baseline, RMSE 0.44 against 0.91. The baseline is the same week last year, or the four-week moving average when less than a year of history exists.
+- **Persistence:** each run and its forecasts are stored in `ml_training_runs` and `ml_forecasts`; the administrator retrains from the ML page. At least 16 weeks of history are required.
