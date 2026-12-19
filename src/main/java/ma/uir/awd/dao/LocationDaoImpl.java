@@ -36,10 +36,12 @@ public class LocationDaoImpl implements ILocationDao {
                 """, Rental.class).setParameter("agent", agent).list();
     }
 
+    // Overdue = still out after its planned return day, the same rule the dashboards use.
+    // A car due back today is not late: like any booking ending today, it can be booked from today.
     public Set<Long> overdueVehicles(LocalDate today) {
         return new HashSet<>(session().createQuery("""
                 select r.reservation.vehicle.id from Rental r where r.status = 'ACTIVE'
-                and r.reservation.plannedReturnDate <= :today
+                and r.reservation.plannedReturnDate < :today
                 """, Long.class).setParameter("today", today).list());
     }
 

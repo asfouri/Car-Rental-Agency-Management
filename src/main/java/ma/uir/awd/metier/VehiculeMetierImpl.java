@@ -52,10 +52,16 @@ public class VehiculeMetierImpl extends TransactionalMetier implements IVehicule
         });
     }
 
+    // One card per model. Without dates the card may be booked on the dates the customer picks later;
+    // freeSameModel then points to an identical free copy. Prefer a bookable copy: available, then rented.
     private static List<Vehicle> onePerModel(List<Vehicle> candidates) {
         Map<String, Vehicle> unique = new LinkedHashMap<>();
         Comparator<Vehicle> preferredCopy = Comparator
-                .comparingInt((Vehicle v) -> "AVAILABLE".equals(v.getStatus()) ? 0 : 1)
+                .comparingInt((Vehicle v) -> switch (v.getStatus()) {
+                    case "AVAILABLE" -> 0;
+                    case "RENTED" -> 1;
+                    default -> 2;
+                })
                 .thenComparing(Vehicle::getDailyRate);
         for (Vehicle candidate : candidates) {
             unique.merge(candidate.getName(), candidate,
@@ -77,6 +83,26 @@ public class VehiculeMetierImpl extends TransactionalMetier implements IVehicule
             Vehicle vehicle = found(vehicles.find(id, false), "Le véhicule");
             require(vehicle.isActive() && vehicle.getCategory().isActive(), "Le véhicule est indisponible.");
             return vehicle;
+        });
+    }
+
+    // When the chosen car is taken for the requested dates, suggest the cheapest identical copy that is free.
+    // The refusal itself is unchanged: a car that is booked, rented or in maintenance is never booked twice.
+    // Returns null when the chosen car is free (the booking failed for another reason) or no copy is free.
+    public Vehicle freeSameModel(Long id, LocalDate start, LocalDate end) {
+        dates(start, end);
+        LocalDate today = LocalDate.now();
+        require(!start.isBefore(today), "Choisissez une date de départ à partir d’aujourd’hui.");
+        return inTransaction(() -> {
+            var unavailable = reservations.overlapping(start, end);
+            unavailable.addAll(rentals.overdueVehicles(today));
+            Vehicle chosen = found(vehicles.find(id, false), "Le véhicule");
+            boolean chosenTaken = unavailable.contains(id) || "MAINTENANCE".equals(chosen.getStatus());
+            if (!chosenTaken) return null;
+            return vehicles.sameModel(id).stream()
+                    .filter(v -> v.getCategory().isActive() && !"MAINTENANCE".equals(v.getStatus()))
+                    .filter(v -> !unavailable.contains(v.getId()))
+                    .findFirst().orElse(null);
         });
     }
 

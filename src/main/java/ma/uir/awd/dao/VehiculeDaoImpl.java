@@ -29,5 +29,15 @@ public class VehiculeDaoImpl implements IVehiculeDao {
                 .setParameter("gearbox", gearbox).setParameter("min", min).setParameter("max", max).list();
     }
 
+    // Other active copies of the same brand, model and category as the given vehicle.
+    public List<Vehicle> sameModel(Long vehicleId) {
+        return session().createQuery("""
+                from Vehicle v where v.active = true and v.id <> :id and exists (
+                    select x.id from Vehicle x where x.id = :id and x.brand = v.brand
+                    and x.model = v.model and x.category = v.category)
+                order by v.dailyRate, v.id
+                """, Vehicle.class).setParameter("id", vehicleId).list();
+    }
+
     public void save(Vehicle vehicle) { session().persist(vehicle); }
 }

@@ -8,5 +8,6 @@ public interface IVehiculeDao {
     Vehicle find(Long id, boolean lock);
     List<Vehicle> fleet();
     List<Vehicle> catalog(Long category, String fuel, String gearbox, BigDecimal min, BigDecimal max);
+    List<Vehicle> sameModel(Long vehicleId);
     void save(Vehicle vehicle);
 }

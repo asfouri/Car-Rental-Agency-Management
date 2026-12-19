@@ -28,10 +28,15 @@ public class LocationMetierImpl extends TransactionalMetier implements ILocation
         this.settings = settings;
     }
 
+    // Every agent at the counter sees all cars currently out, so any agent can record a return.
     public List<Rental> active(Long actor) {
-        return inTransaction(() -> rentals.active(agentFilter(actor)));
+        return inTransaction(() -> {
+            Accounts.active(users, actor, "ADMIN", "AGENT");
+            return rentals.active(null);
+        });
     }
 
+    // History stays personal: an agent sees the rentals they handed over or took back.
     public List<Rental> history(Long actor) {
         return inTransaction(() -> rentals.history(agentFilter(actor)));
     }
@@ -43,9 +48,8 @@ public class LocationMetierImpl extends TransactionalMetier implements ILocation
 
     public Rental forReturn(Long actor, Long id) {
         return inTransaction(() -> {
-            Long agent = agentFilter(actor);
+            Accounts.active(users, actor, "ADMIN", "AGENT");
             Rental rental = found(rentals.find(id, false), "La location");
-            checkAgent(agent, rental);
             require("ACTIVE".equals(rental.getStatus()), "Cette location est déjà terminée.");
             return rental;
         });
@@ -89,7 +93,6 @@ public class LocationMetierImpl extends TransactionalMetier implements ILocation
             Long vehicleId = found(rentals.vehicleId(rentalId), "La location");
             Vehicle vehicle = found(vehicles.find(vehicleId, true), "Le véhicule");
             Rental rental = found(rentals.find(rentalId, true), "La location");
-            checkAgent(Compte.from(staff).isAdmin() ? null : actor, rental);
             require("ACTIVE".equals(rental.getStatus()), "Cette location est déjà terminée.");
             LocalDateTime now = LocalDateTime.now();
             require(returnedAt != null && !returnedAt.isBefore(rental.getPickupAt()) && !returnedAt.isAfter(now),
@@ -109,9 +112,5 @@ public class LocationMetierImpl extends TransactionalMetier implements ILocation
             invoices.save(invoice);
             return invoice.getId();
         });
-    }
-
-    private void checkAgent(Long agent, Rental rental) {
-        authorize(agent == null || agent.equals(rental.getPickupAgent().getId()));
     }
 }

@@ -7,6 +7,7 @@ import ma.uir.awd.web.IdentifiedAction;
 import ma.uir.awd.web.Services;
 import org.apache.struts2.interceptor.parameter.StrutsParameter;
 
+import java.time.format.DateTimeParseException;
 import java.util.Arrays;
 import java.util.List;
 
@@ -15,6 +16,7 @@ public class ReservationClientAction extends IdentifiedAction {
     private String end;
     private Long[] selectedEquipment;
     private Vehicle vehicle;
+    private Vehicle alternative;
     private List<Equipment> availableEquipment;
 
     @StrutsParameter
@@ -27,6 +29,8 @@ public class ReservationClientAction extends IdentifiedAction {
     public void setEquipment(Long[] selectedEquipment) { this.selectedEquipment = selectedEquipment; }
 
     public Vehicle getVehicle() { return vehicle; }
+
+    public Vehicle getAlternative() { return alternative; }
 
     public List<Equipment> getAvailableEquipment() { return availableEquipment; }
 
@@ -51,9 +55,19 @@ public class ReservationClientAction extends IdentifiedAction {
         try {
             vehicle = Services.VEHICLES.publicVehicle(id());
             availableEquipment = Services.EQUIPMENT.active();
+            alternative = suggestion();
             return INPUT;
         } catch (BusinessException | NumberFormatException ignored) {
             return "error";
+        }
+    }
+
+    // Booking refused because this copy is taken: point to an identical copy free on the same dates.
+    private Vehicle suggestion() {
+        try {
+            return Services.VEHICLES.freeSameModel(id(), date(start), date(end));
+        } catch (BusinessException | NumberFormatException | DateTimeParseException ignored) {
+            return null;
         }
     }
 }

@@ -13,6 +13,7 @@ public interface IVehiculeMetier {
                    Integer seats, BigDecimal rate, Integer mileage, boolean maintenance, String photo) {}
     List<Vehicle> search(Search filter);
     Vehicle publicVehicle(Long id);
+    Vehicle freeSameModel(Long id, LocalDate start, LocalDate end);
     List<Vehicle> fleet(Long actor);
     Vehicle get(Long actor, Long id);
     void save(Long actor, Long id, Details input);

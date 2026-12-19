@@ -24,6 +24,11 @@
             <c:when test="${vehicle.status == 'MAINTENANCE'}"><p class="message error">Ce véhicule est en maintenance.</p></c:when>
             <c:when test="${empty account}"><p>Connectez-vous à votre compte client pour réserver.</p><a href="${base}/login" class="primary">Se connecter</a></c:when>
             <c:when test="${account.customer}">
+                <c:if test="${not empty alternative}">
+                    <c:url var="alternativeUrl" value="/vehicle-detail"><c:param name="id" value="${alternative.id}"/><c:param name="start" value="${param.start}"/><c:param name="end" value="${param.end}"/></c:url>
+                    <p class="message success" role="status">Un exemplaire identique est libre sur ces dates :
+                        <a href="<c:out value="${alternativeUrl}"/>"><c:out value="${alternative.name}"/> · <fmt:formatNumber value="${alternative.dailyRate}" minFractionDigits="2" maxFractionDigits="2"/> MAD / jour</a></p>
+                </c:if>
                 <form class="form-grid" action="${base}/client-book" method="post" data-rate="${vehicle.dailyRate}"><input type="hidden" name="_csrf" value="${csrf}"><input type="hidden" name="id" value="<c:out value="${vehicle.id}"/>">
                 <div class="fields two"><label>Date de départ<input type="date" name="start" value="<c:out value="${param.start}"/>" required></label><label>Date de retour<input type="date" name="end" value="<c:out value="${param.end}"/>" required></label></div>
                 <fieldset><legend>Équipements optionnels</legend>
