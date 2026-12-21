@@ -12,4 +12,5 @@ public interface IReservationMetier {
     Reservation forPickup(Long actor, Long id);
     Long book(Long actor, Long vehicle, LocalDate start, LocalDate end, List<Long> equipment);
     void cancel(Long actor, Long id);
+    void cancelByAgency(Long actor, Long id);
 }

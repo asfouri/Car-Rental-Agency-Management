@@ -13,5 +13,6 @@ public interface IReservationDao {
     Set<Long> overlapping(LocalDate start, LocalDate end);
     boolean overlaps(Long vehicle, LocalDate start, LocalDate end);
     boolean hasConfirmedBookings(Long vehicle, LocalDate from);
+    boolean customerHasOpenBookings(Long customer);
     void save(Reservation reservation);
 }

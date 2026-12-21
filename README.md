@@ -128,6 +128,7 @@ All of these rules live in the business layer (`ma.uir.awd.metier`).
   | RMSE | 0.44 | 0.91 |
 
 - **Retraining:** the administrator clicks **Entraîner et prévoir**. Each run and its forecasts are stored in `ml_training_runs` and `ml_forecasts`, and the page shows the latest metrics and the run history.
+- **Model persistence:** each category's trained model is saved with Weka's `SerializationHelper` (one `.model` file per category, in `AUTOLOC_MODEL_DIR` or `autoloc-models` under Tomcat's base folder by default; the folder is recorded in `model_file_path`). The forecasts are computed from the reloaded files. **Actualiser les prévisions** reloads the saved models and forecasts from the latest weeks without retraining.
 
 The seeding script [`db/seed.sql`](db/seed.sql) provides 1,737 rentals over 106 weeks with deliberate patterns: a summer peak for SUVs, a year-end peak for vans, mostly Thursday-to-Saturday departures, regular customers and occasional late returns.
 

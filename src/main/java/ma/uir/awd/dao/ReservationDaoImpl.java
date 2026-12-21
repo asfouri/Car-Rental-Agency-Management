@@ -59,5 +59,11 @@ public class ReservationDaoImpl implements IReservationDao {
                 .setMaxResults(1).list().isEmpty();
     }
 
+    public boolean customerHasOpenBookings(Long customer) {
+        return !session().createQuery("""
+                select id from Reservation where customer.id = :customer and status in ('CONFIRMED', 'PICKED_UP')
+                """, Long.class).setParameter("customer", customer).setMaxResults(1).list().isEmpty();
+    }
+
     public void save(Reservation reservation) { session().persist(reservation); }
 }

@@ -10,4 +10,5 @@ public interface IEquipementMetier {
     Equipment get(Long actor, Long id);
     void save(Long actor, Long id, String name, String description, BigDecimal price);
     void delete(Long actor, Long id);
+    void restore(Long actor, Long id);
 }

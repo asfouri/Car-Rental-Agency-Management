@@ -36,6 +36,7 @@ public class MaintenanceMetierImpl extends TransactionalMetier implements IMaint
             require(vehicle.isActive(), "Ce véhicule est archivé.");
             require(date != null && date.getYear() >= 1000 && !date.isAfter(LocalDate.now()), "La date de maintenance est invalide.");
             require(mileage != null && mileage >= 0, "Le kilométrage est invalide.");
+            checkMileage(vehicle, maintenance.forVehicle(id), date, mileage);
             MaintenanceRecord record = new MaintenanceRecord();
             record.setVehicle(vehicle);
             record.setRecordedBy(user);
@@ -48,5 +49,25 @@ public class MaintenanceMetierImpl extends TransactionalMetier implements IMaint
             maintenance.save(record);
             return null;
         });
+    }
+
+    // The odometer never goes back: the reading must fit between the log's earlier and later
+    // entries, and cannot exceed the vehicle's mileage for a past date. A reading taken today
+    // above the recorded mileage brings the vehicle up to date (not while it is out on a rental).
+    private static void checkMileage(Vehicle vehicle, List<MaintenanceRecord> log, LocalDate date, int mileage) {
+        for (MaintenanceRecord earlier : log) {
+            if (!earlier.getPerformedOn().isAfter(date)) {
+                require(mileage >= earlier.getMileage(), "Le kilométrage est inférieur à celui d’une maintenance antérieure ("
+                        + earlier.getMileage() + " km le " + earlier.getPerformedOn() + ").");
+            } else {
+                require(mileage <= earlier.getMileage(), "Le kilométrage dépasse celui d’une maintenance plus récente ("
+                        + earlier.getMileage() + " km le " + earlier.getPerformedOn() + ").");
+            }
+        }
+        if (mileage <= vehicle.getCurrentMileage()) return;
+        require(date.equals(LocalDate.now()) && !"RENTED".equals(vehicle.getStatus()),
+                "Le kilométrage dépasse celui du véhicule (" + vehicle.getCurrentMileage() + " km).");
+        vehicle.setCurrentMileage(mileage);
+        vehicle.setUpdatedAt(LocalDateTime.now());
     }
 }

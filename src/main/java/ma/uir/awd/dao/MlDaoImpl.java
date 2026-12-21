@@ -39,6 +39,19 @@ public class MlDaoImpl implements IMlDao {
     }
 
     @Override
+    public MlTrainingRun latestSucceededRun() {
+        return session().createQuery("""
+                from MlTrainingRun where status = 'SUCCEEDED' order by startedAt desc, id desc
+                """, MlTrainingRun.class).setMaxResults(1).uniqueResult();
+    }
+
+    @Override
+    public void deleteForecasts(Long runId) {
+        session().createQuery("delete from MlForecast where trainingRun.id = :run")
+                .setParameter("run", runId).executeUpdate();
+    }
+
+    @Override
     public void createRun(MlTrainingRun run) { session().persist(run); }
 
     @Override
@@ -54,6 +67,7 @@ public class MlDaoImpl implements IMlDao {
         managed.setBaselineRmse(run.getBaselineRmse());
         managed.setFinishedAt(run.getFinishedAt());
         managed.setErrorMessage(run.getErrorMessage());
+        managed.setModelFilePath(run.getModelFilePath());
     }
 
     @Override

@@ -12,9 +12,15 @@ import weka.core.Attribute;
 import weka.core.DenseInstance;
 import weka.core.Instance;
 import weka.core.Instances;
+import weka.core.SerializationHelper;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -23,6 +29,7 @@ import java.time.temporal.TemporalAdjusters;
 import java.time.temporal.WeekFields;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -92,6 +99,7 @@ public class PredictionMetierImpl implements IPredictionMetier {
             run.setStatus("SUCCEEDED");
             run.setFinishedAt(LocalDateTime.now());
             run.setErrorMessage(null);
+            run.setModelFilePath(runDirectory(run.getId()).toString());
             transactions.inTransaction(() -> {
                 Accounts.active(users, actor, "ADMIN");
                 ml.updateRun(run);
@@ -104,6 +112,7 @@ public class PredictionMetierImpl implements IPredictionMetier {
         } catch (Exception failure) {
             LOG.log(Level.SEVERE, "AutoLoc weekly demand model training failed", failure);
             MlTrainingRun run = input.run();
+            deleteQuietly(runDirectory(run.getId()));
             run.setStatus("FAILED");
             run.setFinishedAt(LocalDateTime.now());
             run.setErrorMessage(failure instanceof BusinessException
@@ -121,6 +130,45 @@ public class PredictionMetierImpl implements IPredictionMetier {
         }
     }
 
+    // Reload the saved models of the latest successful run and forecast from the newest complete
+    // weeks, without retraining. Metrics stay those measured when the models were trained.
+    @Override
+    public MlTrainingRun refreshForecasts(Long actor) {
+        LocalDate currentWeek = weekStart(LocalDate.now());
+        RefreshInput input = transactions.inTransaction(() -> {
+            Accounts.active(users, actor, "ADMIN");
+            MlTrainingRun run = ml.latestSucceededRun();
+            if (run == null) throw new BusinessException("Aucun modèle entraîné : lancez d’abord un entraînement.");
+            if (run.getModelFilePath() == null) {
+                throw new BusinessException("Ce modèle a été entraîné avant l’enregistrement des modèles : relancez l’entraînement.");
+            }
+            return new RefreshInput(run, ml.categories(), ml.rentalEventsBefore(currentWeek.atStartOfDay()));
+        });
+
+        Map<Long, Map<LocalDate, Double>> counts = weeklyCounts(input.events());
+        List<ForecastPoint> forecasts = new ArrayList<>();
+        for (VehicleCategory category : input.categories()) {
+            SavedModel saved = load(modelFile(input.run().getId(), category.getId()), category.getName());
+            List<Double> series = weeklySeries(counts, category.getId(), saved.firstWeek(), currentWeek.minusWeeks(1));
+            try {
+                forecasts.addAll(forecast(category.getId(), saved, series, currentWeek));
+            } catch (Exception failure) {
+                LOG.log(Level.SEVERE, "AutoLoc forecast from saved model failed", failure);
+                throw new BusinessException("Le modèle enregistré n’a pas pu produire de prévision : relancez l’entraînement.");
+            }
+        }
+
+        transactions.inTransaction(() -> {
+            Accounts.active(users, actor, "ADMIN");
+            ml.deleteForecasts(input.run().getId());
+            for (ForecastPoint point : forecasts) {
+                ml.saveForecast(input.run().getId(), point.categoryId(), point.weekStart(), point.predictedRentals());
+            }
+            return null;
+        });
+        return input.run();
+    }
+
     private TrainingResult train(TrainingInput input) throws Exception {
         if (input.categories().isEmpty()) throw new BusinessException("Aucune catégorie active à prévoir.");
         if (input.events().isEmpty()) throw new BusinessException("Aucune location historique n’est disponible pour entraîner le modèle.");
@@ -136,23 +184,12 @@ public class PredictionMetierImpl implements IPredictionMetier {
             numberOfWeeks = 520;
         }
 
-        Map<Long, Map<LocalDate, Double>> counts = new HashMap<>();
-        for (IMlDao.RentalEvent event : input.events()) {
-            LocalDate week = weekStart(event.pickupAt().toLocalDate());
-            if (!week.isBefore(firstWeek) && !week.isAfter(input.lastCompleteWeek())) {
-                counts.computeIfAbsent(event.categoryId(), ignored -> new HashMap<>())
-                        .merge(week, 1.0, Double::sum);
-            }
-        }
+        Map<Long, Map<LocalDate, Double>> counts = weeklyCounts(input.events());
 
         List<ForecastPoint> forecasts = new ArrayList<>();
         MetricTotals totals = new MetricTotals();
         for (VehicleCategory category : input.categories()) {
-            List<Double> series = new ArrayList<>();
-            for (long week = 0; week < numberOfWeeks; week++) {
-                LocalDate date = firstWeek.plusWeeks(week);
-                series.add(counts.getOrDefault(category.getId(), Map.of()).getOrDefault(date, 0.0));
-            }
+            List<Double> series = weeklySeries(counts, category.getId(), firstWeek, input.lastCompleteWeek());
             boolean annualLag = series.size() >= 72;
             int firstUsable = annualLag ? 52 : 4;
             int validationSize = Math.min(VALIDATION_WEEKS, Math.max(1, (series.size() - firstUsable) / 5));
@@ -179,25 +216,98 @@ public class PredictionMetierImpl implements IPredictionMetier {
             addTrainingRows(fullTraining, series, firstWeek, firstUsable, series.size(), annualLag);
             LinearRegression finalModel = new LinearRegression();
             finalModel.buildClassifier(fullTraining);
-            List<Double> projected = new ArrayList<>(series);
-            LocalDate currentWeek = input.lastCompleteWeek().plusWeeks(1);
-            for (int offset = 0; offset <= FORECAST_WEEKS; offset++) {
-                LocalDate target = currentWeek.plusWeeks(offset);
-                int index = projected.size();
-                double prediction = Math.max(0, finalModel.classifyInstance(
-                        instance(fullTraining, features(index, firstWeek, projected, annualLag))));
-                prediction = Math.rint(prediction * 100.0) / 100.0;
-                projected.add(prediction);
-                if (offset > 0) {
-                    forecasts.add(new ForecastPoint(category.getId(), target,
-                            BigDecimal.valueOf(prediction).setScale(2, RoundingMode.HALF_UP)));
-                }
-            }
+            // Persist the model with everything needed to reuse it, then forecast from the reloaded
+            // copy: what is shown is exactly what the saved file produces.
+            Path file = modelFile(input.run().getId(), category.getId());
+            save(file, new SavedModel(finalModel, new Instances(fullTraining, 0), firstWeek, annualLag));
+            SavedModel reloaded = load(file, category.getName());
+            forecasts.addAll(forecast(category.getId(), reloaded, series, input.lastCompleteWeek().plusWeeks(1)));
         }
 
         if (totals.samples == 0) throw new BusinessException("Le modèle n’a pas pu être évalué sur les semaines historiques.");
         return new TrainingResult(forecasts, totals.trainSamples, totals.samples,
                 totals.mae(), totals.rmse(), totals.baselineMae(), totals.baselineRmse());
+    }
+
+    private static Map<Long, Map<LocalDate, Double>> weeklyCounts(List<IMlDao.RentalEvent> events) {
+        Map<Long, Map<LocalDate, Double>> counts = new HashMap<>();
+        for (IMlDao.RentalEvent event : events) {
+            counts.computeIfAbsent(event.categoryId(), ignored -> new HashMap<>())
+                    .merge(weekStart(event.pickupAt().toLocalDate()), 1.0, Double::sum);
+        }
+        return counts;
+    }
+
+    private static List<Double> weeklySeries(Map<Long, Map<LocalDate, Double>> counts, Long categoryId,
+                                             LocalDate firstWeek, LocalDate lastWeek) {
+        Map<LocalDate, Double> weeks = counts.getOrDefault(categoryId, Map.of());
+        List<Double> series = new ArrayList<>();
+        for (LocalDate week = firstWeek; !week.isAfter(lastWeek); week = week.plusWeeks(1)) {
+            series.add(weeks.getOrDefault(week, 0.0));
+        }
+        return series;
+    }
+
+    // Recursive forecast: each predicted week feeds the lags of the next. The current week is
+    // predicted to complete the lags but not returned, since it has already started.
+    private static List<ForecastPoint> forecast(Long categoryId, SavedModel saved, List<Double> series,
+                                                LocalDate currentWeek) throws Exception {
+        List<ForecastPoint> points = new ArrayList<>();
+        List<Double> projected = new ArrayList<>(series);
+        for (int offset = 0; offset <= FORECAST_WEEKS; offset++) {
+            int index = projected.size();
+            double prediction = Math.max(0, saved.model().classifyInstance(
+                    instance(saved.header(), features(index, saved.firstWeek(), projected, saved.annualLag()))));
+            prediction = Math.rint(prediction * 100.0) / 100.0;
+            projected.add(prediction);
+            if (offset > 0) {
+                points.add(new ForecastPoint(categoryId, currentWeek.plusWeeks(offset),
+                        BigDecimal.valueOf(prediction).setScale(2, RoundingMode.HALF_UP)));
+            }
+        }
+        return points;
+    }
+
+    // Models live in AUTOLOC_MODEL_DIR, or autoloc-models under Tomcat's base folder by default,
+    // one folder per training run and one file per category. Created on first use.
+    private static Path runDirectory(Long runId) {
+        String configured = System.getenv("AUTOLOC_MODEL_DIR");
+        Path root = configured == null || configured.isBlank()
+                ? Path.of(System.getProperty("catalina.base", "."), "autoloc-models") : Path.of(configured);
+        return root.resolve("run-" + runId).toAbsolutePath().normalize();
+    }
+
+    private static Path modelFile(Long runId, Long categoryId) {
+        return runDirectory(runId).resolve("category-" + categoryId + ".model");
+    }
+
+    private static void save(Path file, SavedModel saved) throws Exception {
+        Files.createDirectories(file.getParent());
+        try (OutputStream out = Files.newOutputStream(file)) {
+            SerializationHelper.writeAll(out, new Object[] {saved.model(), saved.header(), saved.firstWeek(), saved.annualLag()});
+        }
+    }
+
+    private static SavedModel load(Path file, String category) {
+        if (!Files.isRegularFile(file)) {
+            throw new BusinessException("Aucun modèle enregistré pour la catégorie « " + category + " » : relancez l’entraînement.");
+        }
+        try (InputStream in = Files.newInputStream(file)) {
+            Object[] parts = SerializationHelper.readAll(in);
+            return new SavedModel((LinearRegression) parts[0], (Instances) parts[1], (LocalDate) parts[2], (Boolean) parts[3]);
+        } catch (Exception failure) {
+            LOG.log(Level.SEVERE, "AutoLoc saved model could not be read: " + file, failure);
+            throw new BusinessException("Le modèle enregistré de la catégorie « " + category + " » est illisible : relancez l’entraînement.");
+        }
+    }
+
+    private static void deleteQuietly(Path directory) {
+        if (!Files.isDirectory(directory)) return;
+        try (var paths = Files.walk(directory)) {
+            paths.sorted(Comparator.reverseOrder()).forEach(path -> path.toFile().delete());
+        } catch (IOException | RuntimeException ignored) {
+            // Leftover files of a failed run are harmless; the run is marked FAILED either way.
+        }
     }
 
     private static Instances newDataset(String name, int capacity, boolean annualLag) {
@@ -258,6 +368,8 @@ public class PredictionMetierImpl implements IPredictionMetier {
 
     private record TrainingInput(MlTrainingRun run, List<VehicleCategory> categories,
                                  List<IMlDao.RentalEvent> events, LocalDate lastCompleteWeek) {}
+    private record RefreshInput(MlTrainingRun run, List<VehicleCategory> categories, List<IMlDao.RentalEvent> events) {}
+    private record SavedModel(LinearRegression model, Instances header, LocalDate firstWeek, boolean annualLag) {}
     private record ForecastPoint(Long categoryId, LocalDate weekStart, BigDecimal predictedRentals) {}
     private record TrainingResult(List<ForecastPoint> forecasts, int trainSamples, int testSamples,
                                   double mae, double rmse, double baselineMae, double baselineRmse) {}

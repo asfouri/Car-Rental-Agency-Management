@@ -11,10 +11,12 @@ import static ma.uir.awd.metier.Validation.*;
 
 public class UserMetierImpl extends TransactionalMetier implements IUserMetier {
     private final IUserDao users;
+    private final IReservationDao reservations;
 
-    public UserMetierImpl(ITransactionDao transactions, IUserDao users) {
+    public UserMetierImpl(ITransactionDao transactions, IUserDao users, IReservationDao reservations) {
         super(transactions);
         this.users = users;
+        this.reservations = reservations;
     }
 
     public Page list(Long actor, String search, String role, int page) {
@@ -47,6 +49,12 @@ public class UserMetierImpl extends TransactionalMetier implements IUserMetier {
             Accounts.active(users, actor, "ADMIN");
             User user = id == null ? new User() : found(users.find(id), "L’utilisateur");
             Accounts.identity(users, user, first, last, email, phone);
+            // A customer with a booking or a car out would lose access to it under another role.
+            boolean wasCustomer = user.getRoles().stream().anyMatch(r -> "CUSTOMER".equals(r.getCode()));
+            if (id != null && wasCustomer && !"CUSTOMER".equals(role)) {
+                require(!reservations.customerHasOpenBookings(id),
+                        "Ce client a une réservation ou une location en cours : changez son rôle une fois celles-ci terminées.");
+            }
             user.setActive(active);
             if (id == null || (password != null && !password.isEmpty())) user.setPasswordHash(Accounts.hash(password));
             user.getRoles().clear();

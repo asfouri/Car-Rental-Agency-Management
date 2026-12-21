@@ -22,7 +22,7 @@ public class EquipementMetierImpl extends TransactionalMetier implements IEquipe
     public List<Equipment> list(Long actor) {
         return inTransaction(() -> {
             Accounts.active(users, actor, "ADMIN");
-            return equipment.list(true);
+            return equipment.list(false);
         });
     }
 
@@ -36,14 +36,31 @@ public class EquipementMetierImpl extends TransactionalMetier implements IEquipe
     public void save(Long actor, Long id, String name, String description, BigDecimal price) {
         inTransaction(() -> {
             Accounts.active(users, actor, "ADMIN");
-            Equipment item = id == null ? new Equipment() : found(equipment.find(id), "L’équipement");
-            item.setName(required(name, 100, "Le nom"));
+            String label = required(name, 100, "Le nom");
+            Equipment item = id == null ? withdrawnNamed(label) : found(equipment.find(id), "L’équipement");
+            item.setName(label);
             item.setDescription(optional(description, 500, "La description"));
             item.setDailyPrice(money(price, "99999999.99", "Le prix"));
-            item.setActive(true);
-            if (id == null) equipment.save(item);
+            if (id == null) item.setActive(true);
+            if (item.getId() == null) equipment.save(item);
             return null;
         });
+    }
+
+    public void restore(Long actor, Long id) {
+        inTransaction(() -> {
+            Accounts.active(users, actor, "ADMIN");
+            found(equipment.find(id), "L’équipement").setActive(true);
+            return null;
+        });
+    }
+
+    // Withdrawn equipment keeps its row for past invoices; re-creating it under the same name
+    // brings that row back instead of hitting the unique name.
+    private Equipment withdrawnNamed(String name) {
+        return equipment.list(false).stream()
+                .filter(e -> !e.isActive() && e.getName().equalsIgnoreCase(name))
+                .findFirst().orElseGet(Equipment::new);
     }
 
     public void delete(Long actor, Long id) {

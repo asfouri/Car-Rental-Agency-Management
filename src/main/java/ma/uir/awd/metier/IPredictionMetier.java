@@ -9,4 +9,5 @@ public interface IPredictionMetier {
 
     DashboardData dashboard(Long actor);
     MlTrainingRun trainNextWeeks(Long actor);
+    MlTrainingRun refreshForecasts(Long actor);
 }

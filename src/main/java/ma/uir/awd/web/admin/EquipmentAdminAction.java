@@ -31,6 +31,11 @@ public class EquipmentAdminAction extends IdentifiedAction {
                 flash("Équipement retiré du catalogue.");
                 yield SUCCESS;
             }
+            case "admin-equipment-restore" -> {
+                Services.EQUIPMENT.restore(actor(), id());
+                flash("Équipement remis au catalogue.");
+                yield SUCCESS;
+            }
             case "admin-equipment-save" -> {
                 Services.EQUIPMENT.save(actor(), optionalId(), name, description, decimal(price));
                 flash("Équipement enregistré.");

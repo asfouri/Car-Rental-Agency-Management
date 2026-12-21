@@ -67,7 +67,8 @@ public class LocationMetierImpl extends TransactionalMetier implements ILocation
                     "La remise du véhicule doit avoir lieu pendant la période réservée.");
             require(vehicle.isActive() && "AVAILABLE".equals(vehicle.getStatus()) && !rentals.hasActiveRental(vehicleId),
                     "Ce véhicule n’est pas disponible.");
-            require(mileage != null && mileage >= vehicle.getCurrentMileage(), "Le kilométrage de départ est invalide.");
+            require(mileage != null && mileage >= vehicle.getCurrentMileage(),
+                    "Le kilométrage de départ doit être d’au moins " + vehicle.getCurrentMileage() + " km (compteur actuel du véhicule).");
             Rental rental = new Rental();
             rental.setReservation(reservation);
             rental.setCategorySnapshot(vehicle.getCategory());
@@ -97,8 +98,9 @@ public class LocationMetierImpl extends TransactionalMetier implements ILocation
             LocalDateTime now = LocalDateTime.now();
             require(returnedAt != null && !returnedAt.isBefore(rental.getPickupAt()) && !returnedAt.isAfter(now),
                     "La date de retour doit être comprise entre le départ réel et maintenant.");
-            require(mileage != null && mileage >= Math.max(rental.getPickupMileage(), vehicle.getCurrentMileage()),
-                    "Le kilométrage de retour est invalide.");
+            int minimum = Math.max(rental.getPickupMileage(), vehicle.getCurrentMileage());
+            require(mileage != null && mileage >= minimum,
+                    "Le kilométrage de retour doit être d’au moins " + minimum + " km (relevé au départ).");
             rental.setReturnMileage(mileage);
             rental.setReturnFuelPct(money(fuel, "100", "Le niveau de carburant"));
             rental.setReturnedAt(returnedAt);

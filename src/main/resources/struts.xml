@@ -115,6 +115,11 @@
         <action name="agent-rentals" class="ma.uir.awd.web.agent.ReservationAgentAction">
             <result name="success">/WEB-INF/views/agent/reservations.jsp</result>
         </action>
+        <action name="agent-reservation-cancel" class="ma.uir.awd.web.agent.ReservationCancelAction">
+            <result name="success" type="redirectAction">
+                <param name="actionName">agent-reservations</param>
+            </result>
+        </action>
         <action name="agent-pickup" class="ma.uir.awd.web.agent.PickupAction">
             <result name="success" type="redirectAction">
                 <param name="actionName">agent-rentals</param>
@@ -235,13 +240,25 @@
                 <param name="actionName">admin-settings</param>
             </result>
         </action>
+        <action name="admin-equipment-restore" class="ma.uir.awd.web.admin.EquipmentAdminAction">
+            <result name="success" type="redirectAction">
+                <param name="actionName">admin-settings</param>
+            </result>
+        </action>
         <action name="admin-ml" class="ma.uir.awd.web.admin.MlAction">
             <result name="success">/WEB-INF/views/admin/ml.jsp</result>
+        </action>
+        <action name="admin-ml-refresh" class="ma.uir.awd.web.admin.MlTrainAction">
+            <result name="saved" type="redirectAction">
+                <param name="actionName">admin-ml</param>
+            </result>
+            <result name="input">/WEB-INF/views/admin/ml.jsp</result>
         </action>
         <action name="admin-ml-train" class="ma.uir.awd.web.admin.MlTrainAction">
             <result name="saved" type="redirectAction">
                 <param name="actionName">admin-ml</param>
             </result>
+            <result name="input">/WEB-INF/views/admin/ml.jsp</result>
         </action>
     </package>
 </struts>

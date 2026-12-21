@@ -142,6 +142,11 @@ public class VehiculeMetierImpl extends TransactionalMetier implements IVehicule
             if ("RENTED".equals(vehicle.getStatus())) {
                 require(!input.maintenance(), "Un véhicule loué ne peut pas passer en maintenance.");
             } else {
+                // Booked customers must not be left with a car that cannot be picked up.
+                if (input.maintenance() && id != null && !"MAINTENANCE".equals(vehicle.getStatus())) {
+                    require(!reservations.hasConfirmedBookings(id, LocalDate.now()),
+                            "Ce véhicule a des réservations confirmées à venir : annulez-les avant de le passer en maintenance.");
+                }
                 vehicle.setStatus(input.maintenance() ? "MAINTENANCE" : "AVAILABLE");
             }
             vehicle.setUpdatedAt(LocalDateTime.now());

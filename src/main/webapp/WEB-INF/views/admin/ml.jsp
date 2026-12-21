@@ -10,6 +10,13 @@
         <button class="primary" type="submit">Entraîner et prévoir</button>
         <span>Prévision des 4 prochaines semaines</span>
     </form>
+    <c:if test="${not empty successfulRun.modelFilePath}">
+    <form action="${base}/admin-ml-refresh" method="post" class="ml-train-form">
+        <input type="hidden" name="_csrf" value="${csrf}">
+        <button class="secondary" type="submit">Actualiser les prévisions</button>
+        <span>Recharge le modèle enregistré, sans réentraîner</span>
+    </form>
+    </c:if>
 </section>
 
 <c:if test="${not empty latestRun and latestRun.status == 'FAILED'}">
@@ -40,6 +47,7 @@
                 <c:forEach items="${forecasts}" var="forecast"><tr><td><strong><c:out value="${forecast.category.name}"/></strong></td><td><c:out value="${forecast.weekStart}"/></td><td><strong><fmt:formatNumber value="${forecast.predictedRentals}" minFractionDigits="2" maxFractionDigits="2"/></strong></td></tr></c:forEach>
             </tbody></table></div>
             <p class="ml-method-note">Modèle : <c:out value="${successfulRun.algorithm}"/> · qualité mesurée sur une validation chronologique. Une MAE plus faible indique une meilleure précision.</p>
+            <p class="ml-method-note"><c:choose><c:when test="${not empty successfulRun.modelFilePath}">Modèle enregistré le <c:out value="${successfulRun.finishedAt.toLocalDate()}"/> (un fichier par catégorie) : <code><c:out value="${successfulRun.modelFilePath}"/></code></c:when><c:otherwise>Modèle non enregistré : cet entraînement date d’avant l’enregistrement des modèles. Relancez l’entraînement.</c:otherwise></c:choose></p>
         </section>
     </c:otherwise>
 </c:choose>
